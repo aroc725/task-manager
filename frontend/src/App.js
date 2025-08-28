@@ -24,6 +24,7 @@ const App = () => {
       }
       const data = await response.json();
       setTasks(data);
+      console.log("fetchTasks: tasks = " + tasks);
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -63,10 +64,11 @@ const App = () => {
       });
       
       if (!response.ok) {
+        console.log("response status text = " + response.statusText);
         throw new Error('Failed to delete task');
       }
       
-      setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
+      setTasks(prevTasks => prevTasks.filter(task => task._id !== id));
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -76,7 +78,7 @@ const App = () => {
 
   const handleToggle = async (id) => {
     try {
-      const taskToUpdate = tasks.find(task => task.id === id);
+      const taskToUpdate = tasks.find(task => task._id === id);
       const response = await fetch(`${API_BASE_URL}/${id}`, {
         method: 'PUT',
         headers: {
@@ -95,7 +97,7 @@ const App = () => {
       const updatedTask = await response.json();
       setTasks(prevTasks => 
         prevTasks.map(task => 
-          task.id === id ? updatedTask : task
+          task._id === id ? updatedTask : task
         )
       );
       setError(null);

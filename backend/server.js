@@ -1,24 +1,42 @@
 const cors = require("cors");
 const express = require("express");
+const mongoose = require("mongoose");
 const app = express();
 const port = 3001;
-
-let tasks = [];
 
 app.use(cors());
 app.use(express.json());
 
-app.get("/api/tasks", (req, res) => {
+// Connect to MongoDB
+mongoose.connect("mongodb://localhost:27017/myapp", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+})
+.then(() => console.log("MongoDB connected"))
+.catch(err => console.log(err));
+
+// Define a schema
+const TaskSchema = new mongoose.Schema({
+  taskId: Number,
+  text: String,
+  completed: Boolean
+});
+
+const Task = mongoose.model("Task", TaskSchema);
+
+app.get("/api/tasks", async (req, res) => {
+    const tasks = await Task.find();
     res.json(tasks);
 });
 
-app.post("/api/tasks", (req, res) => {
+app.post("/api/tasks", async (req, res) => {
   const taskText = req.body.text;
 
   let largestId = 0;
   let ids = [];
+  const tasks = await Task.find();
   if (tasks.length > 0) {
-    ids = tasks.map(task => task.id);
+    ids = tasks.map(task => task.taskId);
   }
   if (ids.length > 0) {
     largestId = Math.max(...ids);
@@ -27,35 +45,39 @@ app.post("/api/tasks", (req, res) => {
     }
   }
 
-  const newTask = { id: largestId + 1, text: taskText, completed: false };
-  tasks.push(newTask);
+  const newTask = new Task({ taskId: largestId + 1, text: taskText, completed: false });
+  await newTask.save();
 
   res.json(newTask);
 });
 
-app.delete("/api/tasks/:id", (req, res) => {
-  const taskId = parseInt(req.params.id);
-  const task = tasks.find(task => task.id === taskId);
-  if (!task) {
-    return res.status(404).json({ error: "Task not found" });
+app.delete("/api/tasks/:id", async (req, res) => {
+  console.log("app.delete: req.params.id = " + req.params.id);
+
+  try {
+    const deletedTask = await Task.findOneAndDelete(req.params.id);
+    if (!deletedTask) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    res.status(200).json({ message: "Task successfully deleted" });
+  } catch (err) {
+    res.status(500).json({ error: "Internal Server Error" });
+    console.error("Error deleting task:", err);
   }
-
-  tasks = tasks.filter(task => task.id != taskId);
-
-  res.json(tasks);
 });
 
-app.put("/api/tasks/:id", (req, res) => {
-  const taskId = parseInt(req.params.id);
+app.put("/api/tasks/:id", async (req, res) => {
+  console.log("app.put: req.params.id =" + req.params.id);
   const { completed } = req.body;
-  
-  const task = tasks.find(task => task.id === taskId);
-  if (!task) {
-    return res.status(404).json({ error: "Task not found" });
-  }
 
-  task.completed = completed;
-  res.json(task);
+  try {
+    const updatedTask = await Task.findOneAndUpdate({ _id: req.params.id }, { completed: completed }, { new: true });
+    res.json(updatedTask);
+  } catch (err) {
+    res.status(500).json({ error: "Internal Server Error" });
+    console.error("Error updating task:", err);
+  }
 });
 
 app.listen(port, () => {

@@ -8,7 +8,7 @@ const TaskList = ({ tasks, handleDelete, handleToggle }) => {
       ) : (
         tasks.map(task => (
           <TaskItem 
-            key={task.id} 
+            key={task.taskId} 
             task={task} 
             handleDelete={handleDelete}
             handleToggle={handleToggle}

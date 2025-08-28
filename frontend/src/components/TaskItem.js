@@ -5,13 +5,13 @@ const TaskItem = ({ task, handleDelete, handleToggle }) => {
         <input
           type="checkbox"
           checked={task.completed}
-          onChange={() => handleToggle(task.id)}
+          onChange={() => handleToggle(task._id)}
           className="task-checkbox"
         />
         <span className="task-text">{task.text}</span>
       </div>
       <button 
-        onClick={() => handleDelete(task.id)}
+        onClick={() => handleDelete(task._id)}
         className="delete-btn"
       >
         Delete
